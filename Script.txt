@@ -1,0 +1,523 @@
+local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+
+local fullbright = false
+local flying = false
+local flySpeed = 50
+local mobileUp = false
+local mobileDown = false
+
+local flyConnection
+local flyVelocity
+
+local oldLighting = {
+	Brightness = Lighting.Brightness,
+	Ambient = Lighting.Ambient,
+	OutdoorAmbient = Lighting.OutdoorAmbient,
+	GlobalShadows = Lighting.GlobalShadows,
+	FogStart = Lighting.FogStart,
+	FogEnd = Lighting.FogEnd
+}
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "PewcutiesPanel"
+gui.ResetOnSpawn = false
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local main = Instance.new("Frame")
+main.Size = UDim2.fromOffset(230, 275)
+main.Position = UDim2.new(0, 25, 0.5, -135)
+main.BackgroundColor3 = Color3.fromRGB(255, 226, 239)
+main.BorderSizePixel = 0
+main.Active = true
+main.ZIndex = 1
+main.Parent = gui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 18)
+mainCorner.Parent = main
+
+local outline = Instance.new("UIStroke")
+outline.Color = Color3.fromRGB(255, 167, 198)
+outline.Thickness = 2
+outline.Parent = main
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -55, 0, 35)
+title.Position = UDim2.fromOffset(15, 10)
+title.BackgroundTransparency = 1
+title.Text = "Pewcuties Panel"
+title.TextColor3 = Color3.fromRGB(125, 65, 92)
+title.TextSize = 21
+title.Font = Enum.Font.GothamBold
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Active = true
+title.ZIndex = 2
+title.Parent = main
+
+local closeButton = Instance.new("TextButton")
+closeButton.Size = UDim2.fromOffset(28, 28)
+closeButton.Position = UDim2.new(1, -38, 0, 10)
+closeButton.BackgroundColor3 = Color3.fromRGB(245, 169, 198)
+closeButton.Text = "-"
+closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeButton.TextSize = 22
+closeButton.Font = Enum.Font.GothamBold
+closeButton.BorderSizePixel = 0
+closeButton.AutoButtonColor = false
+closeButton.Active = true
+closeButton.ZIndex = 5
+closeButton.Parent = main
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(1, 0)
+closeCorner.Parent = closeButton
+
+local subtitle = Instance.new("TextLabel")
+subtitle.Size = UDim2.new(1, -30, 0, 25)
+subtitle.Position = UDim2.fromOffset(15, 43)
+subtitle.BackgroundTransparency = 1
+subtitle.Text = "made by limonun"
+subtitle.TextColor3 = Color3.fromRGB(160, 105, 130)
+subtitle.TextSize = 13
+subtitle.Font = Enum.Font.Gotham
+subtitle.TextXAlignment = Enum.TextXAlignment.Left
+subtitle.ZIndex = 2
+subtitle.Parent = main
+
+local fullbrightButton = Instance.new("TextButton")
+fullbrightButton.Size = UDim2.fromOffset(185, 38)
+fullbrightButton.Position = UDim2.fromOffset(22, 82)
+fullbrightButton.BackgroundColor3 = Color3.fromRGB(245, 169, 198)
+fullbrightButton.BorderSizePixel = 0
+fullbrightButton.Text = "Fullbright: OFF"
+fullbrightButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+fullbrightButton.TextSize = 16
+fullbrightButton.Font = Enum.Font.GothamBold
+fullbrightButton.AutoButtonColor = false
+fullbrightButton.Active = true
+fullbrightButton.ZIndex = 5
+fullbrightButton.Parent = main
+
+local fullbrightCorner = Instance.new("UICorner")
+fullbrightCorner.CornerRadius = UDim.new(0, 12)
+fullbrightCorner.Parent = fullbrightButton
+
+local flyButton = Instance.new("TextButton")
+flyButton.Size = UDim2.fromOffset(185, 38)
+flyButton.Position = UDim2.fromOffset(22, 130)
+flyButton.BackgroundColor3 = Color3.fromRGB(245, 169, 198)
+flyButton.BorderSizePixel = 0
+flyButton.Text = "Fly: OFF"
+flyButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+flyButton.TextSize = 16
+flyButton.Font = Enum.Font.GothamBold
+flyButton.AutoButtonColor = false
+flyButton.Active = true
+flyButton.ZIndex = 5
+flyButton.Parent = main
+
+local flyCorner = Instance.new("UICorner")
+flyCorner.CornerRadius = UDim.new(0, 12)
+flyCorner.Parent = flyButton
+
+local speedBox = Instance.new("TextBox")
+speedBox.Size = UDim2.fromOffset(185, 38)
+speedBox.Position = UDim2.fromOffset(22, 178)
+speedBox.BackgroundColor3 = Color3.fromRGB(255, 241, 247)
+speedBox.BorderSizePixel = 0
+speedBox.Text = "50"
+speedBox.PlaceholderText = "Fly speed"
+speedBox.TextColor3 = Color3.fromRGB(125, 65, 92)
+speedBox.PlaceholderColor3 = Color3.fromRGB(180, 130, 155)
+speedBox.TextSize = 15
+speedBox.Font = Enum.Font.Gotham
+speedBox.ClearTextOnFocus = false
+speedBox.Active = true
+speedBox.ZIndex = 5
+speedBox.Parent = main
+
+local speedCorner = Instance.new("UICorner")
+speedCorner.CornerRadius = UDim.new(0, 12)
+speedCorner.Parent = speedBox
+
+local upButton = Instance.new("TextButton")
+upButton.Size = UDim2.fromOffset(88, 35)
+upButton.Position = UDim2.fromOffset(22, 225)
+upButton.BackgroundColor3 = Color3.fromRGB(210, 150, 220)
+upButton.Text = "UP"
+upButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+upButton.TextSize = 14
+upButton.Font = Enum.Font.GothamBold
+upButton.BorderSizePixel = 0
+upButton.AutoButtonColor = false
+upButton.Active = true
+upButton.ZIndex = 5
+upButton.Visible = UserInputService.TouchEnabled
+upButton.Parent = main
+
+local upCorner = Instance.new("UICorner")
+upCorner.CornerRadius = UDim.new(0, 10)
+upCorner.Parent = upButton
+
+local downButton = Instance.new("TextButton")
+downButton.Size = UDim2.fromOffset(88, 35)
+downButton.Position = UDim2.fromOffset(119, 225)
+downButton.BackgroundColor3 = Color3.fromRGB(210, 150, 220)
+downButton.Text = "DOWN"
+downButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+downButton.TextSize = 14
+downButton.Font = Enum.Font.GothamBold
+downButton.BorderSizePixel = 0
+downButton.AutoButtonColor = false
+downButton.Active = true
+downButton.ZIndex = 5
+downButton.Visible = UserInputService.TouchEnabled
+downButton.Parent = main
+
+local downCorner = Instance.new("UICorner")
+downCorner.CornerRadius = UDim.new(0, 10)
+downCorner.Parent = downButton
+
+local miniButton = Instance.new("TextButton")
+miniButton.Size = UDim2.fromOffset(48, 48)
+miniButton.Position = main.Position
+miniButton.BackgroundColor3 = Color3.fromRGB(245, 169, 198)
+miniButton.Text = "♥"
+miniButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+miniButton.TextSize = 27
+miniButton.Font = Enum.Font.SourceSansBold
+miniButton.BorderSizePixel = 0
+miniButton.Visible = false
+miniButton.Active = true
+miniButton.ZIndex = 10
+miniButton.Parent = gui
+
+local miniCorner = Instance.new("UICorner")
+miniCorner.CornerRadius = UDim.new(1, 0)
+miniCorner.Parent = miniButton
+
+local miniOutline = Instance.new("UIStroke")
+miniOutline.Color = Color3.fromRGB(255, 167, 198)
+miniOutline.Thickness = 2
+miniOutline.Parent = miniButton
+
+local function setAtmosphere(atmosphere)
+	atmosphere.Density = 0
+	atmosphere.Haze = 0
+	atmosphere.Glare = 0
+	atmosphere.Offset = 0
+end
+
+local function updateSpeed()
+	local number = tonumber(speedBox.Text)
+
+	if number then
+		flySpeed = math.clamp(number, 10, 300)
+		speedBox.Text = tostring(flySpeed)
+	else
+		speedBox.Text = tostring(flySpeed)
+	end
+end
+
+local function turnOnFullbright()
+	fullbright = true
+
+	Lighting.Brightness = 2
+	Lighting.Ambient = Color3.fromRGB(255, 255, 255)
+	Lighting.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
+	Lighting.GlobalShadows = false
+	Lighting.FogStart = 0
+	Lighting.FogEnd = 100000
+
+	for _, object in ipairs(Lighting:GetChildren()) do
+		if object:IsA("Atmosphere") then
+			setAtmosphere(object)
+		end
+	end
+
+	fullbrightButton.Text = "Fullbright: ON"
+	fullbrightButton.BackgroundColor3 = Color3.fromRGB(175, 125, 225)
+end
+
+local function turnOffFullbright()
+	fullbright = false
+
+	Lighting.Brightness = oldLighting.Brightness
+	Lighting.Ambient = oldLighting.Ambient
+	Lighting.OutdoorAmbient = oldLighting.OutdoorAmbient
+	Lighting.GlobalShadows = oldLighting.GlobalShadows
+	Lighting.FogStart = oldLighting.FogStart
+	Lighting.FogEnd = oldLighting.FogEnd
+
+	fullbrightButton.Text = "Fullbright: OFF"
+	fullbrightButton.BackgroundColor3 = Color3.fromRGB(245, 169, 198)
+end
+
+local function stopFlying()
+	flying = false
+	mobileUp = false
+	mobileDown = false
+
+	if flyConnection then
+		flyConnection:Disconnect()
+		flyConnection = nil
+	end
+
+	if flyVelocity then
+		flyVelocity:Destroy()
+		flyVelocity = nil
+	end
+
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+
+	if humanoid then
+		humanoid.PlatformStand = false
+		humanoid.AutoRotate = true
+		humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+	end
+
+	if root then
+		root.AssemblyLinearVelocity = Vector3.new(0, -45, 0)
+	end
+
+	flyButton.Text = "Fly: OFF"
+	flyButton.BackgroundColor3 = Color3.fromRGB(245, 169, 198)
+end
+
+local function startFlying()
+	local character = player.Character or player.CharacterAdded:Wait()
+	local root = character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+
+	if not root or not humanoid then
+		return
+	end
+
+	updateSpeed()
+
+	flying = true
+	humanoid.PlatformStand = true
+	humanoid.AutoRotate = false
+	humanoid:ChangeState(Enum.HumanoidStateType.Physics)
+
+	flyVelocity = Instance.new("BodyVelocity")
+	flyVelocity.MaxForce = Vector3.new(100000, 100000, 100000)
+	flyVelocity.P = 10000
+	flyVelocity.Velocity = Vector3.zero
+	flyVelocity.Parent = root
+
+	flyButton.Text = "Fly: ON"
+	flyButton.BackgroundColor3 = Color3.fromRGB(175, 125, 225)
+
+	flyConnection = RunService.Heartbeat:Connect(function()
+		if not flying or not root.Parent then
+			stopFlying()
+			return
+		end
+
+		local direction = Vector3.zero
+
+		if UserInputService.TouchEnabled then
+			direction = humanoid.MoveDirection
+
+			if mobileUp then
+				direction += Vector3.new(0, 1, 0)
+			end
+
+			if mobileDown then
+				direction -= Vector3.new(0, 1, 0)
+			end
+		else
+			local camera = workspace.CurrentCamera
+
+			local forward = Vector3.new(
+				camera.CFrame.LookVector.X,
+				0,
+				camera.CFrame.LookVector.Z
+			)
+
+			local right = Vector3.new(
+				camera.CFrame.RightVector.X,
+				0,
+				camera.CFrame.RightVector.Z
+			)
+
+			if forward.Magnitude > 0 then
+				forward = forward.Unit
+			end
+
+			if right.Magnitude > 0 then
+				right = right.Unit
+			end
+
+			if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+				direction += forward
+			end
+
+			if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+				direction -= forward
+			end
+
+			if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+				direction += right
+			end
+
+			if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+				direction -= right
+			end
+
+			if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+				direction += Vector3.new(0, 1, 0)
+			end
+
+			if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+				direction -= Vector3.new(0, 1, 0)
+			end
+		end
+
+		if direction.Magnitude > 0 then
+			direction = direction.Unit
+		end
+
+		flyVelocity.Velocity = direction * flySpeed
+	end)
+end
+
+fullbrightButton.Activated:Connect(function()
+	if fullbright then
+		turnOffFullbright()
+	else
+		turnOnFullbright()
+	end
+end)
+
+flyButton.Activated:Connect(function()
+	if flying then
+		stopFlying()
+	else
+		startFlying()
+	end
+end)
+
+speedBox.FocusLost:Connect(function()
+	updateSpeed()
+end)
+
+upButton.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch
+		or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		mobileUp = true
+	end
+end)
+
+upButton.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch
+		or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		mobileUp = false
+	end
+end)
+
+downButton.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch
+		or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		mobileDown = true
+	end
+end)
+
+downButton.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.Touch
+		or input.UserInputType == Enum.UserInputType.MouseButton1 then
+		mobileDown = false
+	end
+end)
+
+closeButton.Activated:Connect(function()
+	miniButton.Position = main.Position
+	main.Visible = false
+	miniButton.Visible = true
+end)
+
+miniButton.Activated:Connect(function()
+	main.Position = miniButton.Position
+	main.Visible = true
+	miniButton.Visible = false
+end)
+
+local dragging = false
+local dragStart
+local startPosition
+
+title.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch then
+
+		dragging = true
+		dragStart = input.Position
+		startPosition = main.Position
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if not dragging then
+		return
+	end
+
+	if input.UserInputType == Enum.UserInputType.MouseMovement
+		or input.UserInputType == Enum.UserInputType.Touch then
+
+		local change = input.Position - dragStart
+
+		main.Position = UDim2.new(
+			startPosition.X.Scale,
+			startPosition.X.Offset + change.X,
+			startPosition.Y.Scale,
+			startPosition.Y.Offset + change.Y
+		)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch then
+
+		dragging = false
+	end
+end)
+
+Lighting.ChildAdded:Connect(function(object)
+	if fullbright and object:IsA("Atmosphere") then
+		setAtmosphere(object)
+	end
+end)
+
+player.CharacterAdded:Connect(function()
+	if flying then
+		stopFlying()
+	end
+end)
+
+task.spawn(function()
+	while task.wait(1) do
+		if fullbright then
+			Lighting.Brightness = 2
+			Lighting.Ambient = Color3.fromRGB(255, 255, 255)
+			Lighting.OutdoorAmbient = Color3.fromRGB(255, 255, 255)
+			Lighting.GlobalShadows = false
+			Lighting.FogStart = 0
+			Lighting.FogEnd = 100000
+
+			for _, object in ipairs(Lighting:GetChildren()) do
+				if object:IsA("Atmosphere") then
+					setAtmosphere(object)
+				end
+			end
+		end
+	end
+end)
